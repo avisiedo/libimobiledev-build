@@ -1,8 +1,19 @@
 # see: https://www.youtube.com/watch?v=IzMa-f6u_YM
 
+UNAME_S := $(shell uname -s)
+$(info UNAME_S=$(UNAME_S))
+
 export PREFIX=$(HOME)/libimobiledevice
 export PKG_CONFIG_LIBDIR=$(PREFIX)/lib:/usr/lib64
 export PKG_CONFIG_PATH=$(PREFIX)/lib/pkgconfig:/usr/lib64/pkgconfig
+
+ifeq ($(UNAME_S),Linux)
+DEPS_INSTALL := sudo dnf install -y libtool clang autoconf automake libusb1-devel libcurl-devel libzip-devel fuse3-devel
+DEPS_CUSTOM := sudo dnf install powerline-go powerline-fonts neovim --exclude=nodejs --exclude=gcc
+else
+DEPS_INSTALL := true
+DEPS_CUSTOM := true
+endif
 
 .PHONY: help
 help:
@@ -26,11 +37,11 @@ clean:
 
 .PHONY: custom
 custom:
-	sudo dnf install powerline-go powerline-fonts neovim --exclude=nodejs --exclude=gcc
+	$(DEPS_CUSTOM)
 
 .PHONY: deps
 deps: custom
-	sudo dnf install -y libtool clang autoconf automake libusb1-devel libcurl-devel libzip-devel fuse3-devel
+	$(DEPS_INSTALL)
 	git submodule init
 	[ -e ifuse ] || git submodule add -b master https://github.com/libimobiledevice/ifuse.git ifuse
 	[ -e ideviceinstaller ] || git submodule add -b master https://github.com/libimobiledevice/ideviceinstaller.git ideviceinstaller
@@ -46,7 +57,7 @@ deps: custom
 
 .PHONY: build
 build:
-	$(MAKE) build-libplist
+	export PACKAGE_VERSION="2.7.1"; $(MAKE) build-libplist
 	$(MAKE) build-libimobiledevice-glue
 	$(MAKE) build-libirecovery
 	$(MAKE) build-libusbmuxd
@@ -79,7 +90,7 @@ build-libimobiledevice:
 
 .PHONY: build-libplist
 build-libplist:
-	cd libplist && ./autogen.sh && ./configure --prefix="$(PREFIX)" && make && make install
+	cd libplist && ./autogen.sh PACKAGE_VERSION="1.10.0" && ./configure --prefix="$(PREFIX)" PACKAGE_VERSION="1.10.0" && make && make install
 
 .PHONY: build-idevicerestore
 build-libimobiledevice-glue:
